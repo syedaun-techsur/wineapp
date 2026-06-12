@@ -224,7 +224,7 @@ SimpleWineApp solves all of these problems in a single, purpose-built interface 
 - **By Region** — top regions by bottle count
 - **By Decade** — vintage decade histogram
 - **Recently Added** — last 5 wines added to the collection
-- **Recently Consumed** — last 5 bottle-consumed events (from F1)
+- **Recently Consumed** — last 5 bottle-removal events (Consumed or Gifted) from F1; both event types are included so gifted bottles surface in recent activity
 - **Highest Rated** — top 5 wines by latest tasting note rating (from F4)
 
 **Capabilities:**

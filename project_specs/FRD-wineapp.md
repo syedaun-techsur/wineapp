@@ -225,7 +225,7 @@ Wine Inventory CRUD is the foundational feature of SimpleWineApp. It provides th
 
 - `name`: required; trim whitespace; reject empty string after trim
 - `producer`: required; trim whitespace; reject empty string after trim
-- `vintage_year`: required; integer; 1900 ≤ value ≤ `new Date().getFullYear() + 1`
+- `vintage_year`: required; integer; **application validation rule: 1900 ≤ value ≤ `new Date().getFullYear() + 1`** (the DB column carries a wider `<= 2200` CHECK constraint as a hard data-sanity cap, but the UI and server-side app validation MUST enforce the current-year+1 upper bound)
 - `wine_type`: required; must be one of the six enum values (case-insensitive server-side)
 - `bottle_size_ml`: required; must be one of [375, 750, 1000, 1500, 3000, 6000]
 - `quantity`: required; must be an integer ≥ 0; reject decimals
@@ -1070,7 +1070,7 @@ The Collection Dashboard is the default landing page at `/`. It provides an at-a
 | F6-FR-12 | The "By Region" breakdown SHALL list the top N regions (N = 10 or all if fewer) by bottle count, descending. |
 | F6-FR-13 | The "By Decade" breakdown SHALL group wines by vintage decade (1990s, 2000s, etc.) with bottle counts. |
 | F6-FR-14 | "Recently Added" SHALL list the last 5 wines ordered by `created_at` descending. |
-| F6-FR-15 | "Recently Consumed" SHALL list the last 5 `bottle_events` where `event_type = 'consumed'`, ordered by `occurred_at` descending, including wine name. |
+| F6-FR-15 | "Recently Consumed" SHALL list the last 5 `bottle_events` where `event_type IN ('consumed', 'gifted')`, ordered by `occurred_at` descending, including wine name and event type. This section surfaces all bottle-removal social events (opening for yourself or gifting to someone), consistent with Jordan's gifting journey (JTBD-03.1). |
 | F6-FR-16 | "Highest Rated" SHALL list the top 5 wines ordered by their most recent tasting note rating descending (ties broken by `date_tasted` descending). |
 | F6-FR-17 | Every stat card, shelf card, and breakdown row SHALL be a link to `/cellar` with the appropriate pre-applied filter encoded in the URL query string or sessionStorage key. |
 | F6-FR-18 | When `storage_location_id IS NULL` count > 0, a warning banner SHALL appear: "N wine(s) have no storage location assigned." with a "Manage Locations" link to `/locations`. |
@@ -1112,7 +1112,7 @@ type DashboardData = {
   byRegion: { region: string; count: number }[];  // top 10 by count DESC
   byDecade: { decade: string; count: number }[];  // e.g. "1990s"
   recentlyAdded: WineCard[];     // last 5 by created_at DESC
-  recentlyConsumed: { wine_name: string; occurred_at: string }[];  // last 5
+  recentlyConsumed: { wine_name: string; event_type: string; occurred_at: string }[];  // last 5 consumed+gifted events
   highestRated: WineCard[];      // top 5 by latest rating DESC
 };
 ```
@@ -1170,7 +1170,7 @@ Key queries:
 - `SUM(quantity)`, `COUNT(*)` on `wines`
 - Filter by `drink_window_start ≤ EXTRACT(YEAR FROM NOW()) ≤ drink_window_end`
 - `GROUP BY wine_type`, `GROUP BY country`, `GROUP BY FLOOR(vintage_year / 10) * 10`
-- `JOIN bottle_events ON wines.id = bottle_events.wine_id WHERE event_type = 'consumed'`
+- `JOIN bottle_events ON wines.id = bottle_events.wine_id WHERE event_type IN ('consumed', 'gifted')`
 - Subquery on `tasting_notes` for latest rating per wine
 
 See `Y0-schema.md` for full DDL.
@@ -1236,6 +1236,7 @@ CREATE TABLE wines (
     producer             VARCHAR(255)  NOT NULL,
     vintage_year         SMALLINT      NOT NULL
                              CHECK (vintage_year >= 1900 AND vintage_year <= 2200),
+                             -- DB hard cap: 1900–2200. Application/UI validation enforces 1900–(current year + 1).
     wine_type            VARCHAR(20)   NOT NULL
                              CHECK (wine_type IN ('Red','White','Rosé','Sparkling','Dessert','Fortified')),
     grape_varieties      VARCHAR(500)  NULL,

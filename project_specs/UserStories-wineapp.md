@@ -354,7 +354,7 @@
 **Acceptance Criteria:**
 - [ ] Dashboard displays: "By Type" breakdown (bottle counts per wine type), "By Region" breakdown (top regions by bottle count), "By Decade" vintage histogram
 - [ ] Dashboard displays: "Recently Added" — last 5 wines added to the collection
-- [ ] Dashboard displays: "Recently Consumed" — last 5 Consumed bottle events with date and event type
+- [ ] Dashboard displays: "Recently Consumed" — last 5 bottle-removal events (Consumed **or** Gifted) with date and event type; both event types are included so gifted bottles appear in recent activity (consistent with Jordan's gifting workflow)
 - [ ] Dashboard displays: "Highest Rated" — top 5 wines by latest tasting note rating
 - [ ] Every breakdown row and activity item links to `/cellar` with the appropriate pre-applied filter
 - [ ] All section data is calculated server-side on each page load
